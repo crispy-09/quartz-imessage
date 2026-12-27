@@ -27,6 +27,31 @@ mod tests {
     }
 
     #[test]
+    fn mock_resync_keeps_local_changes() {
+        let store = Store::open_in_memory().unwrap();
+        let transport = MockTransport::new();
+        let sync = || {
+            let (convs, msgs, _) = transport.sync_cloudkit().unwrap();
+            for c in &convs {
+                store.upsert_conversation(c).unwrap();
+            }
+            for m in &msgs {
+                store.upsert_message(m).unwrap();
+            }
+        };
+
+        sync();
+        store.unsend_message("m-2").unwrap();
+        store.mark_conversation_read("conv-alex").unwrap();
+
+        sync();
+        let thread = store.get_messages("conv-alex").unwrap();
+        assert!(thread.iter().any(|m| m.id == "m-2" && m.unsent));
+        let convs = store.list_conversations().unwrap();
+        assert_eq!(convs[0].unread_count, 0);
+    }
+
+    #[test]
     fn activation_validation_checks_required_fields() {
         let valid = ActivationData {
             serial_number: "C02YW123LVCG".into(),

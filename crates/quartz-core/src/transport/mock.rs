@@ -222,8 +222,13 @@ impl TransportBackend for MockTransport {
     fn sync_cloudkit(&self) -> Result<(Vec<Conversation>, Vec<Message>, SyncResult), TransportError> {
         let mut st = self.state.lock().unwrap();
         let now = Utc::now();
+        // The demo history is delivered once; later syncs have nothing new.
+        let (convs, msgs) = if st.last_sync_at.is_none() {
+            Self::seed_conversations()
+        } else {
+            (vec![], vec![])
+        };
         st.last_sync_at = Some(now);
-        let (convs, msgs) = Self::seed_conversations();
         let res = SyncResult {
             conversations_synced: convs.len(),
             messages_synced: msgs.len(),
