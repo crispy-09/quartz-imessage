@@ -84,4 +84,65 @@ mod tests {
         let unsent_msg = thread.iter().find(|m| m.id == sent.id).unwrap();
         assert!(unsent_msg.unsent);
     }
+
+    #[test]
+    fn edit_and_unsend_update_conversation_preview() {
+        let store = Store::open_in_memory().unwrap();
+        let transport = MockTransport::new();
+        let (convs, msgs, _) = transport.sync_cloudkit().unwrap();
+        for c in &convs {
+            store.upsert_conversation(c).unwrap();
+        }
+        for m in &msgs {
+            store.upsert_message(m).unwrap();
+        }
+        let preview = || {
+            let convs = store.list_conversations().unwrap();
+            let conv = convs.into_iter().find(|c| c.id == "conv-alex").unwrap();
+            conv.last_message_preview
+        };
+
+        let sent = transport
+            .send_message("conv-alex", "Original", None, vec![])
+            .unwrap();
+        store.upsert_message(&sent).unwrap();
+
+        // Editing an older message leaves the preview alone.
+        store.edit_message("m-2", "Older edit").unwrap();
+        assert_eq!(preview(), "Original");
+
+        store.edit_message(&sent.id, "Edited").unwrap();
+        assert_eq!(preview(), "Edited");
+
+        store.unsend_message(&sent.id).unwrap();
+        assert_eq!(preview(), "Message unsent");
+    }
+
+    #[test]
+    fn unsend_removes_attachments_and_reactions() {
+        let store = Store::open_in_memory().unwrap();
+        let transport = MockTransport::new();
+        let (convs, _, _) = transport.sync_cloudkit().unwrap();
+        store.upsert_conversation(&convs[0]).unwrap();
+        let attachment = Attachment {
+            id: "att-1".into(),
+            filename: "photo.png".into(),
+            mime_type: "image/png".into(),
+            size_bytes: 4,
+            data_url: Some("data:image/png;base64,AAAA".into()),
+        };
+        let sent = transport
+            .send_message(&convs[0].id, "", None, vec![attachment])
+            .unwrap();
+        store.upsert_message(&sent).unwrap();
+        store
+            .toggle_reaction(&sent.id, ReactionType::Heart, "me", true)
+            .unwrap();
+
+        store.unsend_message(&sent.id).unwrap();
+        let thread = store.get_messages(&convs[0].id).unwrap();
+        assert!(thread[0].unsent);
+        assert!(thread[0].attachments.is_empty());
+        assert!(thread[0].reactions.is_empty());
+    }
 }

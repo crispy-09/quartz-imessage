@@ -212,24 +212,36 @@ impl Store {
             ],
         )?;
 
-        let preview = if msg.unsent {
-            "Message unsent".to_string()
-        } else if !msg.text.is_empty() {
-            msg.text.clone()
-        } else if let Some(att) = msg.attachments.first() {
-            format!("Attachment: {}", att.filename)
-        } else {
-            String::new()
-        };
-
         self.conn.execute(
             r#"
             UPDATE conversations
             SET last_message_preview = ?1, last_message_at = ?2
             WHERE id = ?3 AND last_message_at <= ?2
             "#,
-            params![preview, msg.timestamp.to_rfc3339(), msg.conversation_id],
+            params![message_preview(msg), msg.timestamp.to_rfc3339(), msg.conversation_id],
         )?;
+        Ok(())
+    }
+
+    /// Rebuild the preview of the conversation containing `message_id` from its latest message.
+    fn refresh_preview(&self, message_id: &str) -> Result<(), StoreError> {
+        let conversation_id: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT conversation_id FROM messages WHERE id = ?1",
+                params![message_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(conversation_id) = conversation_id else {
+            return Ok(());
+        };
+        if let Some(latest) = self.get_messages(&conversation_id)?.last() {
+            self.conn.execute(
+                "UPDATE conversations SET last_message_preview = ?1 WHERE id = ?2",
+                params![message_preview(latest), conversation_id],
+            )?;
+        }
         Ok(())
     }
 
@@ -340,15 +352,17 @@ impl Store {
             "UPDATE messages SET text = ?1, edited = 1 WHERE id = ?2 AND unsent = 0",
             params![new_text, message_id],
         )?;
-        Ok(())
+        self.refresh_preview(message_id)
     }
 
     pub fn unsend_message(&self, message_id: &str) -> Result<(), StoreError> {
         self.conn.execute(
-            "UPDATE messages SET text = '', unsent = 1 WHERE id = ?1",
+            "UPDATE messages
+             SET text = '', unsent = 1, reactions_json = '[]', attachments_json = '[]'
+             WHERE id = ?1",
             params![message_id],
         )?;
-        Ok(())
+        self.refresh_preview(message_id)
     }
 
     pub fn clear_all(&self) -> Result<(), StoreError> {
@@ -360,5 +374,17 @@ impl Store {
             "#,
         )?;
         Ok(())
+    }
+}
+
+fn message_preview(msg: &Message) -> String {
+    if msg.unsent {
+        "Message unsent".to_string()
+    } else if !msg.text.is_empty() {
+        msg.text.clone()
+    } else if let Some(att) = msg.attachments.first() {
+        format!("Attachment: {}", att.filename)
+    } else {
+        String::new()
     }
 }

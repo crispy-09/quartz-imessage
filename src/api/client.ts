@@ -49,6 +49,18 @@ function saveLocal(state: LocalState): void {
   }
 }
 
+function messagePreview(msg: Message): string {
+  if (msg.unsent) return 'Message unsent';
+  return msg.text || (msg.attachments[0] ? `Attachment: ${msg.attachments[0].filename}` : '');
+}
+
+function refreshPreviews(st: LocalState): void {
+  st.conversations = st.conversations.map((c) => {
+    const latest = st.messages[c.id]?.slice(-1)[0];
+    return latest ? { ...c, last_message_preview: messagePreview(latest) } : c;
+  });
+}
+
 export const quartzApi = {
   isDesktop(): boolean {
     return isTauri();
@@ -194,7 +206,7 @@ export const quartzApi = {
       c.id === conversationId
         ? {
             ...c,
-            last_message_preview: text || (attachments[0] ? `Attachment: ${attachments[0].filename}` : ''),
+            last_message_preview: messagePreview(msg),
             last_message_at: msg.timestamp,
           }
         : c,
@@ -270,6 +282,7 @@ export const quartzApi = {
         m.id === messageId ? { ...m, text: newText, edited: true } : m,
       );
     }
+    refreshPreviews(st);
     saveLocal(st);
   },
 
@@ -278,9 +291,10 @@ export const quartzApi = {
     const st = loadLocal();
     for (const cid of Object.keys(st.messages)) {
       st.messages[cid] = st.messages[cid].map((m) =>
-        m.id === messageId ? { ...m, text: '', unsent: true } : m,
+        m.id === messageId ? { ...m, text: '', unsent: true, reactions: [], attachments: [] } : m,
       );
     }
+    refreshPreviews(st);
     saveLocal(st);
   },
 };

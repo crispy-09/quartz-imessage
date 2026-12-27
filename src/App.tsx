@@ -123,13 +123,17 @@ export const App: React.FC = () => {
     setMessages((prev) =>
       prev.map((m) => (m.id === messageId ? { ...m, text: newText, edited: true } : m)),
     );
+    setConversations(await quartzApi.listConversations());
   };
 
   const handleUnsend = async (messageId: string) => {
     await quartzApi.unsendMessage(messageId);
     setMessages((prev) =>
-      prev.map((m) => (m.id === messageId ? { ...m, text: '', unsent: true } : m)),
+      prev.map((m) =>
+        m.id === messageId ? { ...m, text: '', unsent: true, reactions: [], attachments: [] } : m,
+      ),
     );
+    setConversations(await quartzApi.listConversations());
   };
 
   const handleImportActivation = async (data: ActivationData) => {
