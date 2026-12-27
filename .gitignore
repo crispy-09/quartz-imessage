@@ -1,0 +1,37 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+dist-ssr/
+target/
+src-tauri/target/
+src-tauri/gen/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local databases & runtime data
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Sensitive Apple / hardware activation files — NEVER commit these
+.env
+.env.*
+*activation*.json
+*mac-info*.json
+*hardware-info*.json
+*.plist
+*.pem
+*.key
+
+# Editor & OS junk
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

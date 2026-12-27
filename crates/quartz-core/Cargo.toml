@@ -1,0 +1,20 @@
+[package]
+name = "quartz-core"
+version = "0.1.0"
+edition = "2021"
+description = "Core protocol, storage, and sync engine for Quartz iMessage client"
+
+[features]
+default = ["mock"]
+mock = []
+rustpush = []
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.11", features = ["v4", "serde"] }
+rusqlite = { version = "0.32", features = ["bundled", "chrono"] }
+tokio = { version = "1.42", features = ["sync", "time", "rt"] }
+base64 = "0.22"
