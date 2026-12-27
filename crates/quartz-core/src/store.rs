@@ -305,7 +305,10 @@ impl Store {
             serde_json::from_str(&reactions_json).unwrap_or_default();
         if let Some(pos) = reactions
             .iter()
-            .position(|r| r.from_handle == from_handle && r.emoji_type == emoji_type)
+            .position(|r| {
+                r.emoji_type == emoji_type
+                    && (r.from_handle == from_handle || (is_me && r.is_me))
+            })
         {
             reactions.remove(pos);
         } else {

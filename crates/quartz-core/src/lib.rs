@@ -73,6 +73,13 @@ mod tests {
         assert_eq!(updated.reactions.len(), 1);
         assert_eq!(updated.reactions[0].emoji_type, ReactionType::Heart);
 
+        // The same reaction toggles off even if our handle changed by signing in.
+        let updated = store
+            .toggle_reaction(&sent.id, ReactionType::Heart, "alex@icloud.com", true)
+            .unwrap()
+            .unwrap();
+        assert!(updated.reactions.is_empty());
+
         store.edit_message(&sent.id, "Hello edited!").unwrap();
         let thread = store.get_messages("conv-alex").unwrap();
         let edited_msg = thread.iter().find(|m| m.id == sent.id).unwrap();
