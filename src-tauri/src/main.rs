@@ -242,13 +242,13 @@ fn main() {
                 .app_data_dir()
                 .expect("failed to resolve app data dir");
             std::fs::create_dir_all(&data_dir).expect("failed to create app data dir");
-            let db_path = data_dir.join("quartz.db");
-            let store = Store::open(&db_path).expect("failed to open SQLite store");
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
-                let _ = std::fs::set_permissions(&db_path, std::fs::Permissions::from_mode(0o600));
+                let _ = std::fs::set_permissions(&data_dir, std::fs::Permissions::from_mode(0o700));
             }
+            let db_path = data_dir.join("quartz.db");
+            let store = Store::open(&db_path).expect("failed to open SQLite store");
 
             #[cfg(feature = "rustpush")]
             let transport: Box<dyn TransportBackend> =

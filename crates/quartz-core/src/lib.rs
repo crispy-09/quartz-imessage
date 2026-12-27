@@ -31,6 +31,38 @@ mod tests {
         assert!(bad.validate().is_err());
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn database_files_are_private() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = std::env::temp_dir().join(format!("quartz-test-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir(&dir).unwrap();
+        let db_path = dir.join("quartz.db");
+        let mode = |name: &str| {
+            std::fs::metadata(dir.join(name)).unwrap().permissions().mode() & 0o777
+        };
+        let files = ["quartz.db", "quartz.db-wal", "quartz.db-shm"];
+
+        let store = Store::open(&db_path).unwrap();
+        for name in files {
+            assert_eq!(mode(name), 0o600, "{name}");
+        }
+
+        // Files left readable by an earlier version are tightened on open.
+        for name in files {
+            std::fs::set_permissions(dir.join(name), std::fs::Permissions::from_mode(0o644))
+                .unwrap();
+        }
+        let reopened = Store::open(&db_path).unwrap();
+        for name in files {
+            assert_eq!(mode(name), 0o600, "{name}");
+        }
+
+        drop((store, reopened));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     fn mock_login_sync_and_sqlite_persistence() {
         let store = Store::open_in_memory().unwrap();

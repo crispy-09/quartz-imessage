@@ -15,12 +15,32 @@ pub enum StoreError {
     Json(#[from] serde_json::Error),
 }
 
+/// Make the database readable by its owner only. The file is created before SQLite
+/// opens it, because SQLite copies its mode to the `-wal` and `-shm` files.
+#[cfg(unix)]
+fn restrict_permissions(path: &Path) {
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+
+    let _ = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(path);
+    for suffix in ["", "-wal", "-shm"] {
+        let mut file = path.as_os_str().to_owned();
+        file.push(suffix);
+        let _ = std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o600));
+    }
+}
+
 pub struct Store {
     conn: Connection,
 }
 
 impl Store {
     pub fn open<P: AsRef<Path>>(path: P) -> Result<Self, StoreError> {
+        #[cfg(unix)]
+        restrict_permissions(path.as_ref());
         let conn = Connection::open(path)?;
         let store = Self { conn };
         store.init_schema()?;
