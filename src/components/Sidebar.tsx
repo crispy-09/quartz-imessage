@@ -170,7 +170,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
         {filtered.length === 0 && (
           <div style={{ padding: '24px 12px', textAlign: 'center', fontSize: 13, color: 'var(--text-tertiary)' }}>
-            No conversations match “{query}”.
+            {conversations.length === 0 ? 'No conversations yet.' : `No conversations match “${query}”.`}
           </div>
         )}
       </div>
