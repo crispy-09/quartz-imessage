@@ -27,6 +27,13 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
     "shortDescription": "Direct iMessage client for Linux & Windows",
     "longDescription": "Cross-platform iMessage desktop client using one-time Intel Mac hardware activation data and Messages in iCloud sync — no always-on Mac server required."
   }
