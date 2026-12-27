@@ -16,5 +16,3 @@ thiserror = "2.0"
 chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1.11", features = ["v4", "serde"] }
 rusqlite = { version = "0.32", features = ["bundled", "chrono"] }
-tokio = { version = "1.42", features = ["sync", "time", "rt"] }
-base64 = "0.22"

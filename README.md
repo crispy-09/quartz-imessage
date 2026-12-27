@@ -46,6 +46,11 @@ npm run test:core
   sudo apt-get install libwebkit2gtk-4.1-dev build-essential curl wget file libssl-dev libayatana-appindicator3-dev librsvg2-dev
   npm run tauri build
   ```
+- **Linux (Arch)**:
+  ```bash
+  sudo pacman -S --needed webkit2gtk-4.1 gtk3 librsvg base-devel openssl nodejs npm rust
+  npm run tauri build
+  ```
 
 ### 4. Wiring Live Apple Protocol (`rustpush`)
 See [`crates/quartz-core/src/transport/rustpush_adapter.rs`](crates/quartz-core/src/transport/rustpush_adapter.rs) for the exact integration points:
