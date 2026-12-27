@@ -19,8 +19,13 @@ impl Default for MockTransport {
 
 impl MockTransport {
     pub fn new() -> Self {
+        Self::with_account(AccountState::default())
+    }
+
+    /// Resume from a saved account, so a restart keeps the sign-in state.
+    pub fn with_account(account: AccountState) -> Self {
         Self {
-            state: Mutex::new(AccountState::default()),
+            state: Mutex::new(account),
         }
     }
 

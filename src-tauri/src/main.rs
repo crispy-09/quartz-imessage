@@ -254,7 +254,9 @@ fn main() {
             let transport: Box<dyn TransportBackend> =
                 Box::new(quartz_core::RustPushAdapter::new());
             #[cfg(not(feature = "rustpush"))]
-            let transport: Box<dyn TransportBackend> = Box::new(MockTransport::new());
+            let transport: Box<dyn TransportBackend> = Box::new(MockTransport::with_account(
+                store.get_account().unwrap_or_default(),
+            ));
 
             app.manage(AppState {
                 store: Mutex::new(store),

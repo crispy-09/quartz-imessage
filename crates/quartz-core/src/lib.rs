@@ -12,6 +12,21 @@ mod tests {
     use chrono::Utc;
 
     #[test]
+    fn mock_login_resumes_after_restart() {
+        let pending = MockTransport::new()
+            .begin_login("alex@icloud.com", "secret")
+            .unwrap();
+
+        let restarted = MockTransport::with_account(pending);
+        let authed = restarted.submit_2fa("123456").unwrap();
+        assert_eq!(authed.apple_id.as_deref(), Some("alex@icloud.com"));
+        assert_eq!(authed.handles[0].value, "alex@icloud.com");
+
+        let sent = restarted.send_message("conv-alex", "Hi", None, vec![]).unwrap();
+        assert_eq!(sent.sender_handle, "alex@icloud.com");
+    }
+
+    #[test]
     fn activation_validation_checks_required_fields() {
         let valid = ActivationData {
             serial_number: "C02YW123LVCG".into(),
