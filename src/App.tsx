@@ -35,7 +35,7 @@ export const App: React.FC = () => {
     return saved === 'dark' ? 'dark' : 'light';
   });
   const [syncing, setSyncing] = useState(false);
-  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState<false | 'resume' | 'activation'>(false);
   const [showNewChat, setShowNewChat] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
@@ -164,7 +164,7 @@ export const App: React.FC = () => {
         onSelect={setSelectedId}
         onNewChat={() => setShowNewChat(true)}
         onOpenSettings={() => setShowSettings(true)}
-        onOpenOnboarding={() => setShowOnboarding(true)}
+        onOpenOnboarding={() => setShowOnboarding('resume')}
         onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         onSync={handleSync}
         className={selectedId ? 'hidden-mobile' : ''}
@@ -175,7 +175,7 @@ export const App: React.FC = () => {
         messages={messages}
         account={account}
         onBack={() => setSelectedId(null)}
-        onOpenOnboarding={() => setShowOnboarding(true)}
+        onOpenOnboarding={() => setShowOnboarding('resume')}
         onSend={handleSend}
         onReact={handleReact}
         onEdit={handleEdit}
@@ -186,6 +186,7 @@ export const App: React.FC = () => {
       {showOnboarding && (
         <OnboardingModal
           account={account}
+          startAtActivation={showOnboarding === 'activation'}
           onClose={() => setShowOnboarding(false)}
           onImportActivation={handleImportActivation}
           onBeginLogin={handleBeginLogin}
@@ -210,7 +211,7 @@ export const App: React.FC = () => {
           onClose={() => setShowSettings(false)}
           onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
           onSync={handleSync}
-          onOpenOnboarding={() => setShowOnboarding(true)}
+          onOpenOnboarding={() => setShowOnboarding('activation')}
           onLogout={handleLogout}
         />
       )}

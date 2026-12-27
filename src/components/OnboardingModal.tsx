@@ -4,6 +4,7 @@ import type { AccountState, ActivationData } from '../types';
 
 interface OnboardingModalProps {
   account: AccountState;
+  startAtActivation: boolean;
   onClose: () => void;
   onImportActivation: (data: ActivationData) => Promise<void>;
   onBeginLogin: (appleId: string, password: string) => Promise<void>;
@@ -23,13 +24,17 @@ const SAMPLE_ACTIVATION: ActivationData = {
 
 export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   account,
+  startAtActivation,
   onClose,
   onImportActivation,
   onBeginLogin,
   onSubmit2FA,
   onSync,
 }) => {
-  const [step, setStep] = useState<1 | 2 | 3>(account.activation ? (account.logged_in ? 3 : 2) : 1);
+  const stepAfterActivation = account.logged_in ? 3 : 2;
+  const [step, setStep] = useState<1 | 2 | 3>(
+    account.activation && !startAtActivation ? stepAfterActivation : 1,
+  );
   const [rawJson, setRawJson] = useState('');
   const [serial, setSerial] = useState(account.activation?.serial_number ?? '');
   const [boardId, setBoardId] = useState(account.activation?.board_id ?? '');
@@ -75,7 +80,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         os_version: osVersion.trim() || '14.7',
         imported_at: new Date().toISOString(),
       });
-      setStep(2);
+      setStep(stepAfterActivation);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -256,7 +261,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             </div>
 
             <div className="modal-footer">
-              <button type="button" className="btn btn-secondary" onClick={() => setStep(2)}>
+              <button type="button" className="btn btn-secondary" onClick={() => setStep(stepAfterActivation)}>
                 Skip for now
               </button>
               <button
