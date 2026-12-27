@@ -1,8 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(not(feature = "rustpush"))]
+use quartz_core::MockTransport;
 use quartz_core::{
-    AccountState, ActivationData, Attachment, Conversation, Message, MockTransport, Participant,
-    ReactionType, Store, SyncResult, TransportBackend,
+    AccountState, ActivationData, Attachment, Conversation, Message, Participant, ReactionType,
+    Store, SyncResult, TransportBackend,
 };
 use std::sync::Mutex;
 use tauri::{Manager, State};
